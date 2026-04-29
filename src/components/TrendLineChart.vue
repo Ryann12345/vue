@@ -82,24 +82,48 @@ const chartOptions = {
     mode: 'index',
     intersect: false
   },
+  layout: {
+    padding: {
+      top: 10
+    }
+  },
   plugins: {
     legend: {
       position: 'top',
+      align: 'center',
       labels: {
         usePointStyle: true,
         pointStyle: 'circle',
-        padding: 20,
+        pointRadius: 6,
+        pointHoverRadius: 8,
+        padding: 25,
         font: {
-          size: 12
-        }
+          size: 12,
+          family: "'Inter', 'PingFang SC', 'Microsoft YaHei', sans-serif",
+          weight: 500
+        },
+        color: '#4b5563',
+        boxWidth: 12,
+        boxHeight: 12
       }
     },
     tooltip: {
+      backgroundColor: 'rgba(17, 24, 39, 0.9)',
+      padding: 12,
+      titleFont: {
+        size: 13,
+        weight: 600
+      },
+      bodyFont: {
+        size: 12
+      },
+      cornerRadius: 8,
+      displayColors: true,
       callbacks: {
         label: function(context) {
           const label = context.dataset.label || '';
           const value = context.raw || 0;
-          return `${label}: ¥${value.toFixed(2)}`;
+          return ` ${label}: ¥${value.toFixed(2)}`;
         }
       }
     }
@@ -111,8 +135,10 @@ const chartOptions = {
       },
       ticks: {
         font: {
-          size: 11
-        }
+          size: 11,
+          family: "'Inter', 'PingFang SC', 'Microsoft YaHei', sans-serif"
+        },
+        color: '#6b7280'
       }
     },
     y: {
@@ -122,8 +148,10 @@ const chartOptions = {
       },
       ticks: {
         font: {
-          size: 11
+          size: 11,
+          family: "'Inter', 'PingFang SC', 'Microsoft YaHei', sans-serif"
         },
+        color: '#6b7280',
         callback: function(value) {
           return '¥' + value;
         }

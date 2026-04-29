@@ -145,6 +145,73 @@ const toast = useToast();
 const incomeCategories = ['工资', '奖金', '投资收益', '兼职', '红包', '其他收入'];
 const expenseCategories = ['餐饮', '交通', '购物', '娱乐', '医疗', '教育', '住房', '水电', '其他支出'];
 
+// 英文分类到中文的映射表（用于数据迁移）
+const categoryMapping = {
+  // 收入类
+  'salary': '工资',
+  'wage': '工资',
+  'income': '工资',
+  'bonus': '奖金',
+  'award': '奖金',
+  'investment': '投资收益',
+  'invest': '投资收益',
+  'dividend': '投资收益',
+  'part-time': '兼职',
+  'parttime': '兼职',
+  'freelance': '兼职',
+  'red-packet': '红包',
+  'redpacket': '红包',
+  'red envelope': '红包',
+  'gift': '红包',
+  'other-income': '其他收入',
+  'other_income': '其他收入',
+  'other': '其他收入',
+  
+  // 支出类
+  'food': '餐饮',
+  'dining': '餐饮',
+  'restaurant': '餐饮',
+  'eat': '餐饮',
+  'catering': '餐饮',
+  'transport': '交通',
+  'transportation': '交通',
+  'travel': '交通',
+  'commute': '交通',
+  'taxi': '交通',
+  'shopping': '购物',
+  'shop': '购物',
+  'buy': '购物',
+  'store': '购物',
+  'mall': '购物',
+  'entertainment': '娱乐',
+  'fun': '娱乐',
+  'movie': '娱乐',
+  'game': '娱乐',
+  'leisure': '娱乐',
+  'medical': '医疗',
+  'healthcare': '医疗',
+  'health': '医疗',
+  'hospital': '医疗',
+  'doctor': '医疗',
+  'education': '教育',
+  'study': '教育',
+  'school': '教育',
+  'tuition': '教育',
+  'book': '教育',
+  'housing': '住房',
+  'rent': '住房',
+  'house': '住房',
+  'home': '住房',
+  'mortgage': '住房',
+  'utilities': '水电',
+  'utility': '水电',
+  'water': '水电',
+  'electricity': '水电',
+  'gas': '水电',
+  'other-expense': '其他支出',
+  'other_expense': '其他支出'
+};
+
 // 支付方式
 const paymentMethods = ['现金', '微信', '支付宝', '银行卡', '信用卡', '其他'];
 
@@ -159,20 +226,82 @@ const filters = ref({
   endDate: ''
 });
 
+// 分类映射函数：将英文分类映射为中文
+const mapCategoryToChinese = (category, amount) => {
+  if (!category) {
+    return amount > 0 ? '其他收入' : '其他支出';
+  }
+  
+  // 如果已经是中文分类（包含中文字符），直接返回
+  if (/[\u4e00-\u9fa5]/.test(category)) {
+    // 验证是否在有效分类列表中
+    const allCategories = [...incomeCategories, ...expenseCategories];
+    if (allCategories.includes(category)) {
+      return category;
+    }
+    // 不在列表中的中文分类，根据金额类型返回默认值
+    return amount > 0 ? '其他收入' : '其他支出';
+  }
+  
+  // 转换为小写进行匹配
+  const lowerCategory = category.toLowerCase().trim();
+  
+  // 检查映射表
+  if (categoryMapping[lowerCategory]) {
+    const mapped = categoryMapping[lowerCategory];
+    // 根据金额类型验证映射结果
+    if (amount > 0 && incomeCategories.includes(mapped)) {
+      return mapped;
+    }
+    if (amount < 0 && expenseCategories.includes(mapped)) {
+      return mapped;
+    }
+  }
+  
+  // 尝试部分匹配
+  for (const [key, value] of Object.entries(categoryMapping)) {
+    if (lowerCategory.includes(key) || key.includes(lowerCategory)) {
+      if (amount > 0 && incomeCategories.includes(value)) {
+        return value;
+      }
+      if (amount < 0 && expenseCategories.includes(value)) {
+        return value;
+      }
+    }
+  }
+  
+  // 如果都无法匹配，根据金额返回默认分类
+  return amount > 0 ? '其他收入' : '其他支出';
+};
+
 // 加载本地存储数据
 onMounted(() => {
   const savedTransactions = JSON.parse(localStorage.getItem('transactions'));
   if (savedTransactions) {
-    // 兼容旧数据格式
-    transactions.value = savedTransactions.map(t => ({
-      id: t.id,
-      text: t.text,
-      amount: t.amount,
-      date: t.date || new Date().toISOString().split('T')[0],
-      category: t.category || (t.amount > 0 ? '其他收入' : '其他支出'),
-      note: t.note || '',
-      paymentMethod: t.paymentMethod || '其他'
-    }));
+    // 兼容旧数据格式并进行分类映射
+    transactions.value = savedTransactions.map(t => {
+      const mappedCategory = mapCategoryToChinese(t.category, t.amount);
+      return {
+        id: t.id,
+        text: t.text,
+        amount: t.amount,
+        date: t.date || new Date().toISOString().split('T')[0],
+        category: mappedCategory,
+        note: t.note || '',
+        paymentMethod: t.paymentMethod || '其他'
+      };
+    });
+    
+    // 检查是否有数据被迁移，如果有则保存回 localStorage
+    const hasMigration = savedTransactions.some(t => {
+      const mappedCategory = mapCategoryToChinese(t.category, t.amount);
+      return t.category !== mappedCategory;
+    });
+    
+    if (hasMigration) {
+      saveTransactionsToLocalStorage();
+      toast.info('数据已自动升级，旧的英文分类已转换为中文');
+    }
   }
   
   // 设置默认日期范围为本月
